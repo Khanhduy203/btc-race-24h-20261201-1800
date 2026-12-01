@@ -29,6 +29,14 @@
 //   - No new full-size entry after bar 1320: a trade opened that late has
 //     too little window left to earn back its round-trip cost.
 //
+//   Continuation sweep (2026-12-01, official grader, dev + the same four
+//   older windows): trailing stop 150/300 bps, entry 40/75 bps, cooldown
+//   60 bars, and dropping the flatten-at-1350 rule were all tried; none
+//   beat this parameter set on dev AND out-of-sample (entry 40 bps looked
+//   better on dev, +$36.11, but flipped the 20261130 window to -$5.80;
+//   wider stop worsened the worst window to -$25.68), so the parameters
+//   above were kept unchanged.
+//
 // Risk: at most one open position, long only, full cash on entry, one order
 // per reply at most. Maximum drawdown stayed under 250 bps on every test
 // window (guardrail: 25%). The bot is fully deterministic: its only inputs
@@ -48,14 +56,20 @@ const TRAIL_DROP_BPS = 200;
 const COOLDOWN_BARS = 120;
 /** No full-size entry once this scored-bar index is passed. */
 const ENTRY_CUTOFF_BAR = 1320;
-/** Scored-bar index from which the small probe may be placed. */
-const PROBE_BAR = 1320;
-/** Last scored-bar index on which the probe may still be placed. */
-const PROBE_LAST_BAR = 1400;
-/** Probe size: $50, in micro-USDC. */
-const PROBE_NOTIONAL = 50_000_000n;
 /** Scored-bar index at which any open position is flattened. */
 const FLATTEN_BAR = 1350;
+/** Scored-bar index from which the small probe may be placed. */
+const PROBE_BAR = 1320;
+/** Last scored-bar index on which the probe may still be placed.
+ *  Capped at FLATTEN_BAR: a probe bought at or after the flatten bar
+ *  would be force-sold on the very next bar, a guaranteed round-trip
+ *  fee loss. (Continuation hardening, 2026-12-01: the old cap of 1400
+ *  was unreachable in practice — the probe fires at 1320 on first
+ *  chance and the cooldown blocks re-entry after a flatten — but the
+ *  invariant was only implicit; it is now enforced by the constant.) */
+const PROBE_LAST_BAR = FLATTEN_BAR;
+/** Probe size: $50, in micro-USDC. */
+const PROBE_NOTIONAL = 50_000_000n;
 /** Slippage cap on every order, 1% past the latest close (as the house bots use). */
 const MAX_SLIPPAGE_BPS = 100;
 
