@@ -84,8 +84,10 @@ function decide(state: BarsState): (BuyInput | SellInput)[] {
   // scoredBars was already incremented for this batch's bar, so the bar
   // just closed is index scoredBars - 1 (0-based, matching the simulator).
   const barNo = memory.scoredBars - 1;
-  const close = state.close(SYMBOL);
-  if (close === null) return [];
+  // state.close returns a bigint (price int); work in plain numbers.
+  const closeBig = state.close(SYMBOL);
+  if (closeBig === null) return [];
+  const close = Number(closeBig);
 
   // Seed the trailing-stop peak from a buy that filled on this batch, then
   // keep it at the highest close seen while the position is open.
